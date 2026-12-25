@@ -25,12 +25,25 @@ and open its address on the phone over the same network.
 
 ## What it does today
 
-**Flexible pavement (IRC:37-2018)** — the complete path, end to end:
+**Flexible pavement (IRC:37-2018)**
+
+The guided design follows BC, DBM, WMM, GSB and subgrade. The live summary
+tracks inputs, calculated properties and trial thicknesses. Each IITPAVE case
+shows the layer system, loading, coordinates and required output cells.
+Enter strains with either sign in decimal or scientific notation, or switch
+to microstrain. Review the magnitudes alongside the allowable values.
+
+The combined GSB minimum is 150 mm. Trials above 200 mm remain editable
+and carry a drainage review under Cl. 7.2.1. Separate drainage and filter
+layers each require at least 100 mm under Cl. 7.2.2(i).
+
+Advanced design supports the following steps.
 
 1. **Design traffic.** Cumulative standard axles from the commercial vehicle
    count, growth rate, design life, lane distribution factor and vehicle damage
-   factor, or entered directly in msa when already known (the CVPD at
-   completion is still asked for the CBR floor of Cl. 6.4.3). The VDF is the
+   factor, or entered directly in msa. With known msa, a CBR of 5% or less
+   prompts a conditional review under Cl. 6.4.3 if the count is unknown.
+   Cement treated base fatigue still needs a VDF. The VDF is the
    indicative value of Table 4.2, a surveyed value (the larger direction on an
    undivided road, Cl. 4.6.2), or worked out from the axles weighed
    (Eq. 4.1 – 4.4), with the sample checked against Table 4.1. Stage

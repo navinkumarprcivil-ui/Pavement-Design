@@ -7,6 +7,7 @@ import { AXLES } from '../spectrum.js';
 import { STAGE_CONSTRUCTION, TRAFFIC } from '../../data/ircConstants.js';
 import { displaySlots } from '../../data/layerCatalog.js';
 import { iitpaveMissing } from '../iitpave.js';
+import { appliedPanel, strainTable as strainSummary } from '../designSummary.js';
 import { verdictBanner } from './iitpave.js';
 
 const ALLOWABLE_LABEL = {
@@ -53,9 +54,9 @@ export function checkTile(check) {
       : h(
           'div',
           { class: 'check-figures' },
-          h('span', { class: 'check-actual' }, micro(check.strainMicro)),
+          h('span', { class: 'check-actual' }, 'Actual '+micro(check.strainMicro)),
           check.allowableMicro != null
-            ? h('span', { class: 'check-allowable' }, `of ${micro(check.allowableMicro)} allowable`)
+            ? h('span', { class: 'check-allowable' }, `Allowable ${micro(check.allowableMicro)}`)
             : null,
           appFigure(check, check.computed != null ? micro(Math.max(0, check.computed) * 1e6) : '')
         ),
@@ -250,6 +251,27 @@ export default function renderResults(app) {
     button('Report', () => app.go('report'))
   );
 
+  const granular = !traffic.stage && app.state.combination.bituminousId === 'BC_DBM' &&
+    app.state.combination.baseId === 'WMM' && app.state.combination.subBaseId === 'GSB';
+  if (granular) {
+    const names = {'bituminous-fatigue':'Bituminous fatigue','subgrade-rutting':'Subgrade rutting',
+       'construction-traffic':'GSB construction','long-life-bituminous':'Endurance · tension','long-life-subgrade':'Endurance · compression'};
+    const limits = result.checks.map(c => ({
+      name:names[c.id] || c.title, ref:c.ref?.clause, limit:c.allowableMicro,
+      actual:c.source==='IITPAVE'?c.strainMicro:null, pass:c.source==='IITPAVE'?c.safe:null
+    }));
+    const detail=(title,...body)=>h('details',{class:'result-detail'},h('summary',{},title),...body);
+    return h('div',{class:'guide-layout result-layout'},
+      h('div',{class:'card-stack'},
+        verdictBanner(result,missing),
+        h('section',{class:'card'},strainSummary(limits)),
+        result.thicknessWarnings.map(w=>h('div',{class:'design-note'},w)),
+        detail('Layer properties',layerTable(result.layers)),
+        detail('Calculated strains',strainTable(result.responses)),
+        detail('Calculation steps',stepGroup('Design traffic',traffic.result.steps),
+          stepGroup('Layer moduli',result.modulusSteps),stepGroup('Performance criteria',result.checks.flatMap(checkSteps)))),
+      appliedPanel(app.state,traffic));
+  }
   return h(
     'div',
     { class: 'card-stack' },
@@ -274,7 +296,7 @@ export default function renderResults(app) {
     result.thicknessWarnings.length
       ? notice(
           'warn',
-          'Below minimum thickness',
+          'Layer review',
           h('ul', { class: 'plain-list' }, result.thicknessWarnings.map((w) => h('li', {}, w)))
         )
       : null,

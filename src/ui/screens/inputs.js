@@ -474,8 +474,14 @@ export default function renderInputs(app) {
       layerSlots.map((slot) =>
         numberField({
           label: slot.label,
-          aside: slot.minMm ? `min ${slot.minMm}` : null,
-          ref: MINIMUM_THICKNESS.ref,
+          aside: ({
+            BC:'30–40 or 50 mm · MoRTH Table 500-17',
+            DBM:'50–100 mm per lift · MoRTH Table 500-10',
+            GSB:app.state.construction.drainageMode === 'separate'
+              ? '≥ 100 mm each · Cl. 7.2.2(i)' : '≥ 150 mm combined · Cl. 7.2.2(ii)',
+            WMM:'≥ 150 mm · Cl. 8.1',
+          })[slot.materialId] ?? (slot.minMm ? `min ${slot.minMm} mm` : null),
+          ref: ['BC','DBM','GSB','WMM'].includes(slot.materialId) ? null : MINIMUM_THICKNESS.ref,
           value: thicknesses[slot.slotId],
           suffix: 'mm',
           min: 0,

@@ -44,14 +44,25 @@ export function parseOutput(c, text) {
       const value = Number(m.values[columns.indexOf(name)].replace(/d/i, 'E'));
       if (!Number.isFinite(value)) throw Error('Invalid numeric result.');
       const key = name === 'epZ' ? 'vertical' : name === 'DispZ' ? 'disp' : 'horizontal';
-      if (!best[key] || (key === 'vertical' ? value < best[key].value : value > best[key].value))
+      if (
+        !best[key] ||
+        (key === 'vertical' ? Math.abs(value) > Math.abs(best[key].value) : value > best[key].value)
+      )
         best[key] = { value, name, row: m };
     }
   return { matches, best };
 }
 
-export function microstrain(raw, compression) {
-  if (!Number.isFinite(raw) || Math.abs(raw) >= 1 || raw === 0 || (compression ? raw > 0 : raw < 0))
-    return null;
+// Strain fields accept either sign. Keep direction when selecting the tensile
+// component of a raw output table, then compare the entered magnitude.
+export function readStrain(text) {
+  const normalized = String(text).trim().replace(/−/g, '-').replace(/[dD]/g, 'E');
+  if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(normalized)) return null;
+  const n = Number(normalized);
+  return Number.isFinite(n) ? n : null;
+}
+
+export function microstrain(raw) {
+  if (!Number.isFinite(raw) || Math.abs(raw) >= 1 || raw === 0) return null;
   return Math.abs(raw) * 1e6;
 }

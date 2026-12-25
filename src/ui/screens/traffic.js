@@ -14,7 +14,7 @@ import { stepCard } from '../citations.js';
 import { designTraffic, trafficMissing } from '../project.js';
 import { surveyCard } from '../spectrum.js';
 import { laneDistributionOptions } from '../../engine/traffic.js';
-import { TRAFFIC, MODULI, STAGE_CONSTRUCTION, roadCategory } from '../../data/ircConstants.js';
+import { TRAFFIC, STAGE_CONSTRUCTION, roadCategory } from '../../data/ircConstants.js';
 import { projectCard } from '../projectCard.js';
 import { lowVolumeChoice } from '../lowVolume.js';
 
@@ -23,6 +23,7 @@ export default function renderTraffic(app) {
   const lanes = laneDistributionOptions();
   const lane = lanes.find((o) => o.id === traffic.laneDistributionId) || lanes[0];
   const direct = traffic.mode === 'direct';
+  const needVdf = !direct || app.state.combination.baseId === 'CTB';
   // Undivided roads take the larger of the two directions' VDF (Cl. 4.6.2).
   const direction = lane.directional || direct ? 'design direction' : 'larger direction';
 
@@ -58,9 +59,9 @@ export default function renderTraffic(app) {
         h(
           'div',
           { class: 'metric-grid three' },
-          metric('VDF', design.vdf.toFixed(2)),
+          needVdf ? metric('VDF', design.vdf.toFixed(2)) : null,
           metric('Reliability', `${design.reliability}%`),
-          metric(!result.direct && lane.directional ? 'CVPD one way' : 'CVPD', Math.round(result.initialCVPD).toLocaleString('en-IN'))
+          direct ? null : metric(lane.directional ? 'CVPD one way' : 'CVPD', Math.round(result.initialCVPD).toLocaleString('en-IN'))
         ),
 
         design.routeChoice
@@ -100,9 +101,9 @@ export default function renderTraffic(app) {
     { class: 'card-stack' },
 
     projectCard(app, {
-      terrain: true,
+      terrain: needVdf,
       // The category carries the code's design period; start from it.
-      onCategory: (value) => app.patch('traffic', { designLifeYears: roadCategory(value).designPeriodYears }),
+      onCategory: (value) => { if (!direct) app.patch('traffic', { designLifeYears: roadCategory(value).designPeriodYears }); },
     }),
 
     card(
@@ -115,7 +116,10 @@ export default function renderTraffic(app) {
           { value: 'calculate', label: 'Commercial vehicle count' },
           { value: 'direct', label: 'Design traffic known' },
         ],
-        onChange: (value) => app.patch('traffic', { mode: value }, { rerender: true }),
+        onChange: (value) => app.patch('traffic', {
+          mode:value,completionCVPD:null,designLifeYears:value==='direct'?null:roadCategory(project.roadCategory)?.designPeriodYears,
+          laneDistributionId:traffic.laneDistributionId || lanes[0].id,
+        }, { rerender: true }),
       }),
       direct
         ? [
@@ -126,14 +130,6 @@ export default function renderTraffic(app) {
               suffix: 'msa',
               min: 0,
               onInput: onNumber('designMsa'),
-            }),
-            numberField({
-              label: 'Commercial vehicles per day at completion, both ways',
-              ref: MODULI.minimumCBR.ref,
-              value: traffic.completionCVPD,
-              suffix: 'CVPD',
-              min: 0,
-              onInput: onNumber('completionCVPD'),
             }),
           ]
         : [
@@ -161,7 +157,7 @@ export default function renderTraffic(app) {
               onInput: onNumber('yearsToCompletion'),
             }),
           ],
-      numberField({
+      direct ? null : numberField({
         label: 'Design period',
         ref: TRAFFIC.longLife.ref,
         value: traffic.designLifeYears,
@@ -212,18 +208,18 @@ export default function renderTraffic(app) {
             onInput: onNumber('directionalSplitPercent'),
           })
         : null,
-      segmented({
+      !needVdf ? null : segmented({
         label: 'Vehicle damage factor',
         ref: TRAFFIC.indicativeVDF.ref,
         value: traffic.vdfMode,
         options: [
-          { value: 'indicative', label: 'Indicative' },
+          ...(!direct || traffic.completionCVPD>0 ? [{ value: 'indicative', label: 'Indicative' }] : []),
           { value: 'survey', label: 'Survey VDF' },
           { value: 'axles', label: 'Axle loads' },
         ],
         onChange: (value) => app.patch('traffic', { vdfMode: value }, { rerender: true }),
       }),
-      traffic.vdfMode === 'survey'
+      needVdf && traffic.vdfMode === 'survey'
         ? numberField({
             label: `VDF from the survey, ${direction}`,
             ref: TRAFFIC.directionalVDF.ref,
@@ -232,7 +228,7 @@ export default function renderTraffic(app) {
             onInput: onNumber('vehicleDamageFactor'),
           })
         : null,
-      traffic.vdfMode === 'axles'
+      needVdf && traffic.vdfMode === 'axles'
         ? numberField({
             label: `Commercial vehicles weighed, ${direction}`,
             ref: TRAFFIC.axleEquivalence.sample.ref,
@@ -247,7 +243,7 @@ export default function renderTraffic(app) {
         : null
     ),
 
-    traffic.vdfMode === 'axles'
+    needVdf && traffic.vdfMode === 'axles'
       ? TRAFFIC.axleEquivalence.axles.map((axle) => surveyCard(app, traffic.axleSurvey, axle, show))
       : null,
 

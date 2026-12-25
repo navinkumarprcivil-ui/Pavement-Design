@@ -93,7 +93,7 @@ export function designTraffic(state) {
       );
     }
   }
-  if (category && traffic.designLifeYears < category.designPeriodYears) {
+  if (category && traffic.designLifeYears > 0 && traffic.designLifeYears < category.designPeriodYears) {
     warnings.push(
       `Design period under the ${category.designPeriodYears} years for ${category.label.toLowerCase()}s · Cl. 4.3.1`
     );
@@ -163,11 +163,11 @@ function enteredTraffic(state, lane, category) {
   }
 
   const warnings = [];
-  if (category && traffic.designLifeYears < category.designPeriodYears) {
+  if (category && traffic.designLifeYears > 0 && traffic.designLifeYears < category.designPeriodYears) {
     warnings.push(`Design period under the ${category.designPeriodYears} years for ${category.label.toLowerCase()}s · Cl. 4.3.1`);
   }
   const longLife = TRAFFIC.longLife;
-  if (msa > longLife.thresholdMsa && traffic.designLifeYears < longLife.minimumDesignPeriodYears) {
+  if (msa > longLife.thresholdMsa && traffic.designLifeYears > 0 && traffic.designLifeYears < longLife.minimumDesignPeriodYears) {
     warnings.push(`Over ${longLife.thresholdMsa} msa: long-life, or at least ${longLife.minimumDesignPeriodYears} years · Cl. 4.3.1`);
   }
 
@@ -298,6 +298,12 @@ export function trafficMissing(state) {
       if (stage.stage1Years >= (traffic.designLifeYears || 0)) return 'Stage-1 period must be shorter than the design period';
     }
   }
+  if (traffic.mode === 'direct' && !(traffic.designMsa > 0)) return 'Enter design traffic in msa · Cl. 4.6';
+  if (traffic.mode === 'direct') {
+    if (state.combination?.baseId !== 'CTB') return null;
+    if (traffic.vdfMode === 'indicative' && !(traffic.completionCVPD > 0))
+      return 'CTB fatigue requires a VDF. Select Survey VDF or Axle loads in Traffic · Cl. 4.4.';
+  }
   return vdfMissing(state);
 }
 
@@ -317,6 +323,9 @@ function vdfMissing(state) {
 export function subgradeWarning(state, twoWayAtCompletion) {
   const rule = MODULI.minimumCBR;
   const cbr = state.materials.subgradeCBR;
+  if (cbr > 0 && cbr <= rule.percent && !twoWayAtCompletion) {
+    return 'Cl. 6.4.3 · Verify CBR > 5% if construction-year traffic exceeds 450 CVPD.';
+  }
   if (cbr != null && cbr <= rule.percent && twoWayAtCompletion > rule.aboveCVPD) {
     return `Effective CBR should exceed ${rule.percent}% above ${rule.aboveCVPD} CVPD · ${rule.ref.clause}`;
   }

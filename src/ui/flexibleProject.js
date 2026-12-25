@@ -175,10 +175,18 @@ export function flexibleInput(state, { thicknesses, measured, stresses } = {}) {
  */
 export function flexibleResult(state, { thicknesses } = {}) {
   const trial = evaluateTrial(flexibleInput(state, { thicknesses }));
-  if (state.iitpave?.key !== sectionKey(trial)) return trial;
+  const withReview = result => {
+    if (state.traffic.mode === 'direct' && !state.traffic.completionCVPD && effectiveCbrOf(state) <= 5)
+      result.thicknessWarnings.push('Cl. 6.4.3 · Verify CBR > 5% if construction-year traffic exceeds 450 CVPD.');
+    if (state.traffic.mode === 'direct' && !state.traffic.designLifeYears && !longLifeOf(state,result.designTrafficMsa) &&
+        (result.designTrafficMsa > 300 || state.project.roadCategory === 'expressway'))
+      result.thicknessWarnings.push('Cl. 4.3.1 · Verify a design period of at least 30 years.');
+    return result;
+  };
+  if (state.iitpave?.key !== sectionKey(trial)) return withReview(trial);
   const { measured, stresses } = iitpaveMeasured(trial, state);
-  if (!Object.keys(measured).length && !Object.keys(stresses).length) return trial;
-  return evaluateTrial(flexibleInput(state, { thicknesses, measured, stresses }));
+  if (!Object.keys(measured).length && !Object.keys(stresses).length) return withReview(trial);
+  return withReview(evaluateTrial(flexibleInput(state, { thicknesses, measured, stresses })));
 }
 
 /** The effective subgrade CBR entered, or found for a layered subgrade; null until known. */

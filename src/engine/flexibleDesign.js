@@ -304,10 +304,18 @@ export function evaluateTrial(input) {
     .filter((s) => s.behaviour === BEHAVIOUR.BITUMINOUS)
     .reduce((sum, s) => sum + s.thicknessMm, 0);
 
+  const references = {
+    BC: 'MoRTH Table 500-17', DBM: 'MoRTH Table 500-10',
+    GSB: 'Cl. 7.2.2', WMM: 'Cl. 8.1', WBM: 'Cl. 8.1', AIL: 'Cl. 8.1',
+    CTSB: 'Cl. 7.3.1', CTB: 'Cl. 8.2.1', RAP: 'Cl. 8.4',
+  };
   const thicknessWarnings = slots
     .filter((s) => s.minMm != null && s.thicknessMm < s.minMm)
-    .map((s) => `${s.label}: ${s.thicknessMm} mm, below the ${s.minMm} mm minimum`);
+    .map((s) => `${s.label}: ${s.thicknessMm} mm, below the ${s.minMm} mm minimum · ${references[s.materialId] ?? MINIMUM_THICKNESS.ref.clause}`);
 
+  const gsbMm = slots.find(slot => slot.materialId === 'GSB')?.thicknessMm;
+  const drainageWarning = gsbReview(input.construction?.drainageMode, gsbMm);
+  if (drainageWarning) thicknessWarnings.push(drainageWarning);
   if (materials.snowBound && totalThicknessMm < FROST.minimumTotalMm) {
     thicknessWarnings.push(`Frost: total ${totalThicknessMm} mm, below the ${FROST.minimumTotalMm} mm minimum · ${FROST.ref.clause}`);
   }
@@ -315,7 +323,7 @@ export function evaluateTrial(input) {
   const overCTB = MINIMUM_THICKNESS.bituminousOverCTB;
   if (ctbIndex >= 0 && designTrafficMsa > overCTB.aboveMsa && bituminousMm < overCTB.mm) {
     thicknessWarnings.push(
-      `Bituminous layers over a CTB: ${bituminousMm} mm, below the ${overCTB.mm} mm minimum above ${overCTB.aboveMsa} msa`
+      `Bituminous layers over a CTB: ${bituminousMm} mm, below the ${overCTB.mm} mm minimum above ${overCTB.aboveMsa} msa · Cl. 9.2`
     );
   }
 
@@ -634,18 +642,22 @@ export function designSection(input) {
     const step = THICKNESS_INCREMENTS.granularMm;
     let sized = null;
     const drainage = input.construction?.drainageMode;
-    const start = drainage === 'separate' ? Math.max(200 + step, subBase.minMm) : subBase.minMm;
-    const end = drainage === 'single' ? 200 : 600;
+    const start = drainage === 'separate' ? Math.max(200, subBase.minMm) : subBase.minMm;
+    // Bound search time independently of the manually entered thickness.
+    const end = 600;
     for (let t = start; t <= end; t += step) {
       if (subBaseCheck(t, subgradeMPa, reliability, input.construction).safe) {
         sized = t;
         break;
       }
     }
+    const entered = thicknesses.SUB_BASE;
+    if (sized == null && entered > end && subBaseCheck(entered, subgradeMPa, reliability, input.construction).safe)
+      sized = entered;
     if (sized == null) {
       return {
         found: false,
-        message: 'No GSB thickness in the selected range carries the construction traffic. Review drainage, subgrade or base options.',
+        message: 'No GSB trial passed the construction check through 600 mm or at the entered thickness · Cl. 7.2.2(vi).',
       };
     }
     thicknesses.SUB_BASE = sized;
@@ -705,4 +717,12 @@ export function designSection(input) {
     }
   }
   return found;
+}
+
+export function gsbReview(mode, thickness) {
+  if (mode === 'single' && thickness > 200)
+    return 'Cl. 7.2.1 · Combined GSB above 200 mm requires review. Separate drainage and filter layers where thickness permits.';
+  if (mode === 'separate' && thickness > 0 && thickness < 200)
+    return 'Cl. 7.2.2(i) · Drainage and filter layers each require ≥ 100 mm.';
+  return '';
 }

@@ -26,7 +26,7 @@ export const BITUMINOUS_OPTIONS = [
     label: 'BC over DBM',
     short: 'BC + DBM',
     courses: [
-      { id: 'BC', label: 'Bituminous Concrete (BC)', minMm: 40, defaultMm: 40 },
+      { id: 'BC', label: 'Bituminous Concrete (BC)', minMm: 30, defaultMm: 40 },
       { id: 'DBM', label: 'Dense Bituminous Macadam (DBM)', minMm: 50, defaultMm: 60 },
     ],
   },

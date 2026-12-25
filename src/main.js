@@ -246,6 +246,12 @@ function migrate(saved) {
       state[key] = { ...value, ...(saved[key] || {}) };
     }
   }
+  // Cloud storage drops nulls. A known msa carries no inferred design period or count.
+  if (state.traffic.mode === 'direct') {
+    for (const key of ['designLifeYears', 'completionCVPD', 'presentCVPD', 'growthRatePercent', 'laneDistributionId', 'directionalSplitPercent']) {
+      state.traffic[key] = saved.traffic?.[key] ?? null;
+    }
+  }
   state.rigid = migrateRigid(saved.rigid);
   state.rural = migrateRural(saved.rural);
   state.lvRigid = migrateLvRigid(saved.lvRigid);
@@ -349,7 +355,8 @@ const app = {
   openProject(record) {
     this.state = migrate({ ...record.state, rates: this.state.rates, projectId: record.id });
     this.persist();
-    this.go(MODULES[this.state.pavementType]?.start || 'traffic');
+    const draft = this.state.pavementType === 'flexible' && this.state.guide?.step;
+    this.go(draft ? 'guide' : MODULES[this.state.pavementType]?.start || 'traffic');
   },
 
   /**
@@ -530,7 +537,9 @@ const app = {
     // After the screen, which may settle the module it belongs to.
     this.renderHeader();
     clear(this.root);
-    this.root.append(this.pageHead(), body);
+    this.root.dataset.screen=this.state.screen;
+    if(this.state.screen === 'guide') this.root.append(body);
+    else this.root.append(this.pageHead(),body);
     renderDrawer(this);
 
     if (this.entering) {

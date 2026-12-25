@@ -1,11 +1,16 @@
 import { h, card, numberField, segmented, keyResult, notice, button } from '../dom.js';
-import { designTraffic } from '../project.js';
+import { designTraffic, trafficMissing } from '../project.js';
 import { ctbDamageInput } from '../ctbProject.js';
 import { AXLES, axleMixCard, spectrumCard } from '../spectrum.js';
 import { CRITERIA, TRAFFIC } from '../../data/ircConstants.js';
 
 export default function renderCtbAxles(app) {
   const ctb = app.state.ctb;
+  const gap = trafficMissing(app.state);
+  if (gap) {
+    app.setActions(button('Traffic',()=>app.go('traffic')));
+    return notice('warn','Traffic inputs',gap);
+  }
   const traffic = designTraffic(app.state);
 
   app.setActions(button('Continue to inputs', () => app.go('inputs')));

@@ -280,10 +280,9 @@ function trafficGiven(app, traffic, cite) {
       'Design traffic inputs',
       [
         ['N', 'Design traffic', `${traffic.result.msa} msa`, 'Input', TRAFFIC.growthEquation.ref],
-        ['A', 'Commercial vehicles per day at completion, both ways', `${traffic.twoWayAtCompletion} CVPD`, 'Input', MODULI.minimumCBR.ref],
-        ['n', 'Design period', `${t.designLifeYears} years`, 'Input', TRAFFIC.longLife.ref],
-        ...surveyRows,
-        vdfRow,
+        ...(t.completionCVPD > 0 ? [['A', 'Opening traffic, both ways', `${traffic.twoWayAtCompletion} CVPD`, 'Input', MODULI.minimumCBR.ref]] : []),
+        ...(t.designLifeYears > 0 ? [['n', 'Design period', `${t.designLifeYears} years`, 'Input', TRAFFIC.longLife.ref]] : []),
+        ...(app.state.combination.baseId === 'CTB' ? [...surveyRows, vdfRow] : []),
         ...stageRows,
       ],
       cite
@@ -534,7 +533,7 @@ function flexibleReport(app, cite) {
         ['Road category', category?.label],
         ['Terrain', project.terrain[0].toUpperCase() + project.terrain.slice(1)],
         traffic.result.direct ? null : ['Carriageway', traffic.lane.label],
-        ['Design period', `${t.designLifeYears} years`],
+        t.designLifeYears > 0 ? ['Design period', `${t.designLifeYears} years`] : null,
         ['Composition', combinationName(combination)],
         materials.snowBound ? ['Climate', 'Snow bound, frost affected'] : null,
         longLifeOf(app.state, traffic.result.msa) ? ['Design', 'Long-life, endurance strains'] : null,
@@ -635,8 +634,8 @@ function flexibleReport(app, cite) {
 
     h('h3', {}, `${verdictNumber} Verdict`),
     table(
-      'Allowable against computed values',
-      ['Check', 'Allowable', 'Value', 'From', 'Life', 'Verdict'],
+      'Allowable and actual values',
+      ['Check', 'Allowable', 'Actual', 'From', 'Life', 'Verdict'],
       result.checks.map((c) => [
         c.title,
         allowableCell(c),
@@ -647,7 +646,7 @@ function flexibleReport(app, cite) {
       ])
     ),
     para(
-      h('strong', {}, `${missing.length ? 'Provisionally, t' : 'T'}he section is ${result.safe ? 'safe' : 'not safe'}`),
+      h('strong', {},  `${missing.length ? 'Provisional · ' : ''}Structural checks ${result.safe ? 'pass' : 'fail'}`),
       ` for ${traffic.stage ? 'the stage-1 design traffic of ' : ''}${msa(result.designTrafficMsa)}: its governing life is ${msa(result.governingLifeMsa)}.`
     ),
     missing.length

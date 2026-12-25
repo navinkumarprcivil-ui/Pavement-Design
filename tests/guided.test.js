@@ -1,9 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseOutput, microstrain } from '../src/ui/paveReadings.js';
-import { trialState, trafficFor, strength } from '../src/ui/guided.js';
+import { parseOutput, microstrain, readStrain } from '../src/ui/paveReadings.js';
+import {
+  trialState,
+  trafficFor,
+  strength,
+  gsbThickness,
+  updateDraft,
+  hasTraffic,
+  trafficIssue,
+} from '../src/ui/guided.js';
 import { flexibleResult } from '../src/ui/flexibleProject.js';
 import { iitpaveCases, iitpaveMissing, sectionKey } from '../src/ui/iitpave.js';
+
+import { snapshot } from '../src/ui/designSummary.js';
+import { gsbReview } from '../src/engine/flexibleDesign.js';
 
 const s = { project: { terrain: 'plain' }, traffic: {}, construction: {}, materials: {} };
 const d = {
@@ -72,7 +83,7 @@ test('Fixed-width results select tension from above and compression from below',
   assert.throws(() => parseOutput(standard, text.replace('550.00L', '560.00L')));
   assert.throws(() => parseOutput(standard, text + '\n' + text));
   assert.equal(microstrain(352.7, true), null);
-  assert.equal(microstrain(0.00035, true), null);
+  assert.equal(microstrain(0.00035, true), 350);
 });
 test('Changed section cannot reuse readings', () => {
   const input = {
@@ -88,4 +99,96 @@ test('Changed section cannot reuse readings', () => {
   assert.ok(verified.checks.every((c) => c.source === 'IITPAVE'));
   const changed = flexibleResult(input, { thicknesses: { ...input.thicknesses, DBM: 120 } });
   assert.equal(iitpaveMissing(changed, input).length, 3);
+});
+
+test('Known msa uses D62 without stale counts, period or directional inputs', () => {
+  const entry = { ...d, cvpd: 9000, life: 3, split: 100, lane: 'dual-two-lane' };
+  const t = trialState(s, entry);
+  assert.equal(t.traffic.presentCVPD, null);
+  assert.equal(t.traffic.completionCVPD, null);
+  assert.equal(t.traffic.designLifeYears, null);
+  assert.equal(trafficFor(s, entry).result.msa, 80);
+  assert.deepEqual(trafficFor(s, entry).warnings, []);
+  assert.ok(hasTraffic({ known: 'yes', msa: 80 }));
+  assert.equal(trafficIssue(s, { ...entry, msa: 350, kind: 'long' }), '');
+  const weak = trialState(s, { ...entry, top: 5 });
+  assert.ok(flexibleResult(weak).thicknessWarnings.some((w) => w.includes('6.4.3')));
+});
+test('Combined GSB above 200 mm reaches analysis and carries the clause review', () => {
+  const draft = { ...d, drain: 'single', single: 250, gsb: 200 };
+  const t = trialState(s, draft);
+  assert.equal(t.thicknesses.SUB_BASE, 250);
+  const r = flexibleResult(t);
+  assert.equal(r.totalThicknessMm, 600);
+  assert.ok(r.thicknessWarnings.some((w) => w.includes('7.2.1')));
+  assert.equal(gsbReview('single', 150), '');
+  assert.equal(gsbReview('single', 200), '');
+  assert.equal(gsbThickness({ drain: 'separate', filter: 100, drainage: 100 }), 200);
+});
+test('Either sign, either exponent convention, same magnitude', () => {
+  for (const str of ['-0.3527E-03', '+0.3527E-03', '0.0003527', '−0.3527D-03']) {
+    assert.equal(microstrain(readStrain(str)).toFixed(1), '352.7');
+  }
+  assert.equal(readStrain('0.3E-'), null);
+  assert.equal(readStrain('0.03MPa'), null);
+  const p = parseOutput(
+    {
+      id: 'construction',
+      points: [
+        { z: 250, r: 0 },
+        { z: 250, r: 155 },
+      ],
+    },
+    '250L 0 0 0 0 0 0 0.0002 0 0\n250L 155 0 0 0 0 0 0.0003 0 0',
+  );
+  assert.equal(p.best.vertical.value, 0.0003);
+});
+test('Side panel and applied section agree on D87, D89, D90, D93 and strain checks', () => {
+  const draft = {
+    ...d,
+    drain: 'single',
+    single: 200,
+    wmm: 200,
+    trialWmm: 250,
+    axles: 2,
+    build: 0.001945,
+    horizontal: -0.0002386,
+    vertical: 0.0003527,
+  };
+  const v = snapshot(s, draft);
+  assert.deepEqual([v.surf, v.gsb, v.base, v.modulus, v.total], [100, 200, 450, 3000, 550]);
+  const applied = trialState(s, draft);
+  applied.iitpave = {
+    key: sectionKey(flexibleResult(applied)),
+    values: { construction: 1945, bituminous: 238.6, subgrade: 352.7 },
+    stresses: {},
+  };
+  const r = flexibleResult(applied);
+  const ids = {
+    build: 'construction-traffic',
+    horizontal: 'bituminous-fatigue',
+    vertical: 'subgrade-rutting',
+  };
+  assert.equal(v.checks.length, 3);
+  for (const item of v.checks) {
+    const check = r.checks.find((x) => x.id === ids[item.id]);
+    assert.ok(Math.abs(item.limit - check.allowableMicro) < 1e-7);
+    assert.ok(Math.abs(item.actual - check.strainMicro) < 1e-7);
+    assert.equal(item.pass, check.safe);
+  }
+  updateDraft(draft, 'single', 250);
+  assert.equal(draft.gsb, 250);
+  assert.equal(draft.build, null);
+  assert.equal(draft.horizontal, null);
+  assert.equal(draft.vertical, null);
+});
+test('A trial WMM edit retains the GSB run but invalidates full-section readings', () => {
+  const draft = { ...d, build: 0.001, horizontal: 0.0002, vertical: 0.0003, axles: 2 };
+  updateDraft(draft, 'trialWmm', 220);
+  assert.equal(draft.build, 0.001);
+  assert.equal(draft.horizontal, null);
+  assert.equal(draft.vertical, null);
+  assert.equal(trialState(s, draft).thicknesses.BASE, 220);
+  updateDraft(draft, 'trialWmm', null);
+  assert.equal(trialState(s, draft).thicknesses.BASE, d.wmm);
 });

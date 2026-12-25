@@ -1,5 +1,5 @@
-import { columns as cols, targets, parseOutput } from './paveReadings.js';
-import { h } from './dom.js';
+import { columns, targets, parseOutput } from './paveReadings.js';
+import { h, button } from './dom.js';
 import { copyButton } from './iitpaveTables.js';
 
 const table = (headers, rows) =>
@@ -33,108 +33,89 @@ const table = (headers, rows) =>
   );
 
 export function outputMap(c) {
-  const surface = c.id === 'subgrade';
-  const stress = ['damage', 'ctbConstruction'].includes(c.id);
-  const rows = [];
-  for (const p of targets(c)) {
-    for (const lower of surface ? [false] : [false, true]) {
-      rows.push([
-        p.z + (lower ? 'L' : ''),
-        p.r,
-        ...cols.map((col) => (lower === p.lower && p.names.includes(col) ? h('mark', {}, col) : '·')),
-      ]);
-    }
-  }
+  const points = targets(c);
+  const cols = columns.filter((name) => points.some((p) => p.names.includes(name)));
+  const rows = points.map((p) => [
+    p.z + (p.lower ? 'L' : ''),
+    p.r,
+    ...cols.map((name) => (p.names.includes(name) ? h('mark', {}, name) : '—')),
+  ]);
   return h(
-    'div',
+    'section',
     { class: 'pave-output' },
-    h('strong', {}, 'IITPAVE output · read highlighted cells'),
-    table(['Z', 'R', ...cols], rows),
-    h(
-      'p',
-      {},
-      surface
-        ? 'Read DispZ in mm at the surface, Z = R = 0.'
-        : 'L denotes the lower layer at an interface. Compare both radial positions. ' +
-            (stress
-              ? 'Use the largest tensile horizontal stress in MPa.'
-              : (c.id === 'construction' ? '' : 'Use the largest tensile epT or epR in the upper layer. ') +
-                (['standard', 'construction'].includes(c.id)
-                  ? 'Use the most compressive epZ on the subgrade side (L).'
-                  : '')),
-    ),
+    h('h4', {}, 'Output locations', h('span', {}, 'Annex I')),
+    table(['Z (mm)', 'R (mm)', ...cols], rows),
   );
 }
 
-export function paveTemplate(c) {
+export function paveTemplate(c, onUse) {
+  const variable = c.wheelLoadN == null;
+  const datum = (name, value) => h('div', {}, h('span', {}, name), h('strong', {}, value));
   return h(
     'section',
     { class: 'pave-template' },
-    h('strong', {}, 'IITPAVE input · ' + c.title),
-    h('p', {}, 'No. of layers: ' + c.layers.length),
+    h('div', { class: 'pave-head' }, h('strong', {}, 'IITPAVE inputs'), copyButton(c)),
+    h(
+      'div',
+      { class: 'pave-data' },
+      datum('Layers', c.layers.length),
+      datum('Wheel load', variable ? 'By axle' : c.wheelLoadN.toLocaleString('en-IN') + ' N'),
+      datum('Pressure', c.tyrePressureMPa + ' MPa'),
+      datum('Wheel set', c.dualSpacingMm ? '2 · Dual' : '1 · Single'),
+    ),
     table(
-      ['Layer', 'Elastic modulus (MPa)', 'Poisson’s ratio', 'Thickness (mm)'],
-      c.layers.map((l, i) => [i + 1, l.E.toFixed(2), l.nu.toFixed(2), l.h ?? 'Leave blank']),
+      ['Layer', 'E (MPa)', 'Poisson’s ratio', 'Thickness (mm)'],
+      c.layers.map((l, i) => [i + 1, l.E.toFixed(2), l.nu.toFixed(2), l.h ?? 'Blank']),
     ),
     h(
-      'p',
-      {},
-      'Wheel load: ' +
-        (c.wheelLoadN ?? 'see axle classes') +
-        ' N · Tyre pressure: ' +
-        c.tyrePressureMPa +
-        ' MPa',
+      'div',
+      { class: 'pave-coordinates' },
+      h(
+        'section',
+        {},
+        h('h4', {}, 'Analysis points', h('span', {}, c.points.length)),
+        table(
+          ['#', 'Z (mm)', 'R (mm)'],
+          c.points.map((p, i) => [i + 1, p.z, p.r]),
+        ),
+      ),
+      outputMap(c),
     ),
-    h('p', {}, 'Analysis points: ' + c.points.length),
-    table(
-      ['Point', 'Depth (mm)', 'Radial distance (mm)'],
-      c.points.map((p, i) => [i + 1, p.z, p.r]),
-    ),
-    h('p', {}, 'Wheel set: ' + (c.dualSpacingMm ? '2 · Dual wheel' : '1 · Single wheel')),
-    copyButton(c),
-    outputMap(c),
-    pasteGuide(c),
+    pasteGuide(c, onUse),
   );
 }
-
-function pasteGuide(c) {
-  const result = h('div', { class: 'pave-output', 'aria-live': 'polite' });
+function pasteGuide(c, onUse) {
+  const result = h('div', { class: 'pave-matches', 'aria-live': 'polite' });
   const input = h('textarea', {
     'aria-label': 'Paste IITPAVE output',
     rows: 4,
-    placeholder: 'Paste one IITPAVE run, including Z and R columns…',
+    placeholder: 'Z    R    SigmaZ    SigmaT    SigmaR    TaoRZ    DispZ    epZ    epT    epR',
     oninput: () => {
       result.replaceChildren();
       if (!input.value.trim()) return;
       try {
         const { matches, best } = parseOutput(c, input.value);
         const winners = Object.values(best);
+        const cols = columns.filter((name) => matches.some((m) => m.names.includes(name)));
         result.append(
           table(
             ['Z', 'R', ...cols],
             matches.map((m) => [
               m.z + (m.lower ? 'L' : ''),
               m.r,
-              ...m.values.map((v, i) =>
-                winners.some((w) => w.row === m && w.name === cols[i]) ? h('mark', {}, v) : v,
-              ),
+              ...cols.map((name) => {
+                const value = m.values[columns.indexOf(name)];
+                return winners.some((w) => w.row === m && w.name === name) ? h('mark', {}, value) : value;
+              }),
             ]),
           ),
-          h(
-            'strong',
-            {},
-            winners.map((w) => w.name + ' = ' + w.row.values[cols.indexOf(w.name)]).join(' · '),
-          ),
-          h(
-            'p',
-            {},
-            'Check the layer properties and loading against this run. Only coordinates are matched. Enter the highlighted readings below after verification.',
-          ),
         );
+        result.append(h('small', {}, 'Coordinates matched · verify loads and layers'));
+        if (onUse) result.append(button('Use highlighted values', () => onUse(best), { kind: 'secondary' }));
       } catch (e) {
         result.textContent = e.message;
       }
     },
   });
-  return h('details', {}, h('summary', {}, 'Paste output to highlight governing values'), input, result);
+  return h('details', { class: 'paste-run' }, h('summary', {}, 'Paste IITPAVE output'), input, result);
 }
