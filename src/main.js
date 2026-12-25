@@ -1,3 +1,4 @@
+import guide from './ui/screens/guide.js';
 /**
  * App shell: state, navigation and rendering.
  *
@@ -63,6 +64,7 @@ const RESULT_SCREEN = { flexible: 'results', rigid: 'rigidResult', rural: 'rural
  */
 const SCREENS = {
   home: { render: renderHome, title: 'New pavement design', back: null },
+  guide: { render: guide, title: 'Guided flexible design', back: 'home' },
   traffic: { render: renderTraffic, title: 'Design traffic', back: 'home' },
   layers: { render: renderLayers, title: 'Pavement composition', back: 'traffic' },
   ctbAxles: { render: renderCtbAxles, title: 'Axle load spectrum', back: 'layers' },
@@ -115,6 +117,7 @@ function designStepsFor(state) {
 }
 
 export const defaultState = () => ({
+  guide: null,
   screen: 'home',
   project: {
     name: '',
@@ -368,7 +371,7 @@ const app = {
   startModule(type) {
     this.state.pavementType = type;
     this.persist();
-    this.go(MODULES[type].start);
+    this.go(type === 'flexible' ? 'guide' : MODULES[type].start);
   },
 
   /**
@@ -387,7 +390,8 @@ const app = {
     if (type === 'ruralRigid' && s.pavementType === 'rigid') {
       Object.assign(s.lvRigid.traffic, { presentCVPD: s.rigid.traffic.twoWayCVPD, yearsToCompletion: s.rigid.traffic.yearsToCompletion });
     }
-    this.startModule(type);
+    if (type === 'flexible') { s.pavementType = type; this.persist(); this.go('traffic'); }
+    else this.startModule(type);
   },
 
   newProject() {
@@ -473,7 +477,7 @@ const app = {
     return h(
       'div',
       { class: 'page-head' },
-      flow ? stepper(this) : null,
+      flow && this.state.screen !== 'guide' ? stepper(this) : null,
       h(
         'div',
         { class: 'page-heading' },

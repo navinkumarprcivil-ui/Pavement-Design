@@ -20,7 +20,7 @@ import { describeCombination, BEHAVIOUR, BITUMINOUS_OPTIONS, findOption } from '
 import { designSection } from '../../engine/flexibleDesign.js';
 import { bottomMixModulus } from '../../engine/materials.js';
 import { effectiveSubgradeCase } from '../iitpave.js';
-import { entryGuide, copyButton } from '../iitpaveTables.js';
+import { paveTemplate } from '../paveTemplate.js';
 import {
   MODULI,
   CRITERIA,
@@ -181,6 +181,11 @@ export default function renderInputs(app) {
 
   const blocked = () => {
     const gap = flexibleMissing(app.state, designTrafficMsa);
+    if (!gap && layered.enabled && !(layered.iitpaveDeflectionMm > 0)) {
+      status.replaceChildren(notice('danger',null,'Enter IITPAVE DispZ for the effective subgrade.'));
+      guideHost.scrollIntoView({block:'center'});
+      return true;
+    }
     if (!gap) return false;
     status.replaceChildren(notice('danger', null, gap));
     status.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -237,7 +242,7 @@ export default function renderInputs(app) {
     app.state.materials.subgradeCBR = Math.round(e.cbr * 100) / 100;
     app.persist();
     const ref = MODULI.effectiveSubgrade.ref;
-    guideHost.replaceChildren(h('div', { class: 'iitpave-entry' }, h('h4', {}, 'IITPAVE input'), entryGuide(c), copyButton(c)));
+    guideHost.replaceChildren(paveTemplate(c));
     effectiveHost.replaceChildren(
       keyResult('Deflection, IITPAVE', e.fromIitpave ? e.deflection.toFixed(3) : '—', 'mm', ref),
       keyResult('Deflection, app', e.computed.toFixed(3), 'mm', ref),
@@ -254,6 +259,11 @@ export default function renderInputs(app) {
       suffix,
       min: 0,
       onInput: (value) => {
+        if (key !== 'iitpaveDeflectionMm') {
+          layered.iitpaveDeflectionMm = null;
+          const input = guideHost.nextElementSibling?.querySelector('input');
+          if (input) input.value = '';
+        }
         layered[key] = value;
         app.persist();
         showEffective();
@@ -302,6 +312,7 @@ export default function renderInputs(app) {
           { value: 'layered', label: 'Select borrow over embankment' },
         ],
         onChange: (value) => {
+          layered.iitpaveDeflectionMm = null;
           layered.enabled = value === 'layered';
           app.persist();
           app.render();
@@ -318,6 +329,7 @@ export default function renderInputs(app) {
                 { value: 'two', label: 'Two sub-layers' },
               ],
               onChange: (value) => {
+                layered.iitpaveDeflectionMm = null;
                 layered.subLayers = value === 'two' ? 2 : 1;
                 if (value === 'two') {
                   layered.borrowMm = MODULI.effectiveSubgrade.subgradeThicknessMm / 2;

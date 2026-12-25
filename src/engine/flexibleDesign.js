@@ -386,7 +386,7 @@ function constructionTrafficCheck(layers, reliability, construction, measuredStr
 }
 
 /** Two-layer check of a granular sub-base of given thickness on the subgrade. */
-function subBaseCheck(thicknessMm, subgradeMPa, reliability, construction, measuredStrain) {
+export function subBaseCheck(thicknessMm, subgradeMPa, reliability, construction, measuredStrain) {
   const nu = 0.35;
   const modulus = granularModulus(thicknessMm, subgradeMPa);
   const pts = pointsAt(thicknessMm, 1, 'construction');
@@ -633,7 +633,10 @@ export function designSection(input) {
     const subgradeMPa = subgradeFor(materials).value;
     const step = THICKNESS_INCREMENTS.granularMm;
     let sized = null;
-    for (let t = subBase.minMm; t <= 600; t += step) {
+    const drainage = input.construction?.drainageMode;
+    const start = drainage === 'separate' ? Math.max(200 + step, subBase.minMm) : subBase.minMm;
+    const end = drainage === 'single' ? 200 : 600;
+    for (let t = start; t <= end; t += step) {
       if (subBaseCheck(t, subgradeMPa, reliability, input.construction).safe) {
         sized = t;
         break;
@@ -642,7 +645,7 @@ export function designSection(input) {
     if (sized == null) {
       return {
         found: false,
-        message: 'No granular sub-base up to 600 mm carries the construction traffic. Improve the subgrade or use a CTSB.',
+        message: 'No GSB thickness in the selected range carries the construction traffic. Review drainage, subgrade or base options.',
       };
     }
     thicknesses.SUB_BASE = sized;

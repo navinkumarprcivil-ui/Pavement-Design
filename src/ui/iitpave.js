@@ -7,8 +7,24 @@ import { STANDARD_AXLE, MODULI, CRITERIA } from '../data/ircConstants.js';
 import { effectiveSubgrade } from '../engine/materials.js';
 import { stressKey } from '../engine/ctbDamage.js';
 
-const stackOf = (layers) =>
-  layers.map((l, i) => ({ label: l.label, h: i === layers.length - 1 ? null : l.thicknessMm, E: l.E, nu: l.nu }));
+// Merge only like courses with identical elastic properties. Keep the
+// semi-infinite foundation and all other interfaces distinct.
+function stackOf(layers) {
+  const stack = [];
+  for (const [i,l] of layers.entries()) {
+    const last = stack.at(-1);
+    const pair = layers[i-1]?.slotId + '/' + l.slotId;
+    if (['BC/DBM','BASE/SUB_BASE'].includes(pair) &&
+        layers[i-1].behaviour === l.behaviour && last.E === l.E && last.nu === l.nu &&
+        (pair === 'BC/DBM' || (layers[i-1].materialId === 'WMM' && l.materialId === 'GSB'))) {
+      last.label += ' + ' + l.label;
+      last.h += l.thicknessMm;
+    } else {
+      stack.push({ label:l.label, h:i === layers.length-1 ? null : l.thicknessMm, E:l.E, nu:l.nu });
+    }
+  }
+  return stack;
+}
 
 /** Identifies the analysed section, so values read for another one are not reused. */
 export function sectionKey(result) {
@@ -211,7 +227,7 @@ export function engineValue(output, entered) {
 export function caseText(c) {
   const lines = [
     `No. of layers: ${c.layers.length}`,
-    `Elastic moduli (MPa): ${c.layers.map((l) => l.E.toFixed(1)).join(', ')}`,
+    `Elastic moduli (MPa): ${c.layers.map((l) => l.E.toFixed(2)).join(', ')}`,
     `Poisson's ratios: ${c.layers.map((l) => l.nu.toFixed(2)).join(', ')}`,
     `Thicknesses (mm): ${c.layers.filter((l) => l.h != null).map((l) => l.h).join(', ')}`,
     c.wheelLoadN != null ? `Wheel load (N): ${Math.round(c.wheelLoadN)}` : `Wheel loads (N): ${c.classes.map((k) => Math.round(k.wheelLoadN)).join(', ')}`,

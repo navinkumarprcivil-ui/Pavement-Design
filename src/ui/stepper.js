@@ -1,3 +1,4 @@
+import { iitpaveMissing } from './iitpave.js';
 /**
  * Progress through the design, as numbered tabs at the top of each step.
  * Steps already reachable can be tapped to jump straight to them.
@@ -62,6 +63,8 @@ export const STEPS = { flexible: FLEXIBLE_STEPS, rigid: RIGID_STEPS, rural: RURA
 export const RESULT_KEY = { flexible: 'result', rigid: 'rigidResult', rural: 'ruralResult', ruralRigid: 'lvRigidResult', overlay: 'overlayResult' };
 
 function reachable(app, screen) {
+  if (app.state.pavementType === 'flexible' && ['results','report','rates','trials'].includes(screen)
+    && app.state.result && iitpaveMissing(app.state.result,app.state).length) return false;
   switch (screen) {
     case 'results':
     case 'iitpave':

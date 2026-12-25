@@ -1,7 +1,7 @@
 import { h, card, numberField, button, msa } from '../dom.js';
 import { clauseChip } from '../citations.js';
 import { iitpaveCases, iitpaveMissing, sectionKey } from '../iitpave.js';
-import { stackTable, loadTable, copyButton } from '../iitpaveTables.js';
+import { paveTemplate } from '../paveTemplate.js';
 import { flexibleResult } from '../flexibleProject.js';
 
 /**
@@ -43,7 +43,12 @@ export default function renderIitpave(app) {
 
   app.setActions(
     button('Inputs', () => app.go('inputs'), { kind: 'secondary' }),
-    button('Result', () => app.go('results'))
+    button('Result', () => {
+      const missing = iitpaveMissing(app.state.result, app.state);
+      if (!missing.length) return app.go('results');
+      showStatus();
+      statusHost.scrollIntoView({block:'center'});
+    })
   );
 
   // Values read for another section do not carry over.
@@ -62,13 +67,16 @@ export default function renderIitpave(app) {
   const showStatus = () => {
     const r = app.state.result;
     const missing = iitpaveMissing(r, app.state);
-    statusHost.replaceChildren(verdictBanner(r, missing));
+    statusHost.replaceChildren(missing.length
+      ? card('IITPAVE readings required', h('ul',{},missing.map(label=>h('li',{},label))))
+      : verdictBanner(r, missing));
   };
 
   const reevaluate = () => {
     app.state.result = flexibleResult(app.state, { thicknesses });
     app.persist();
     showStatus();
+    app.refreshChrome();
   };
 
   const outputsBlock = (c) => {
@@ -88,6 +96,7 @@ export default function renderIitpave(app) {
       );
     showCompare();
     return [
+      h('p',{},'Enter positive magnitudes here. For strain, multiply the absolute IITPAVE fraction by 1,000,000 to obtain µε.'),
       c.outputs.map((o) =>
         numberField({
           label: `${o.label} from IITPAVE`,
@@ -166,12 +175,11 @@ export default function renderIitpave(app) {
     card(
       `${index + 1}. ${c.title}`,
       h('div', { class: 'case-ref' }, clauseChip(c.title, c.ref)),
-      stackTable(c),
-      loadTable(c),
+      paveTemplate(c),
       c.readout ? h('div', { class: 'key-results' }, h('div', { class: 'key-result' }, h('span', { class: 'key-label' }, c.readout.label), h('span', { class: 'key-value' }, c.readout.value, h('small', {}, c.readout.unit)))) : null,
       c.outputs ? outputsBlock(c) : null,
       c.classes ? classesBlock(c) : null,
-      copyButton(c)
+      c.readout ? button('Edit DispZ in inputs',()=>app.go('inputs'),{kind:'ghost'}) : null
     );
 
   showStatus();

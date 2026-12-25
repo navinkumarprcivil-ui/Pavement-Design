@@ -15,7 +15,7 @@ import { visibleExamples } from './examples.js';
 
 /** Screens that belong to a design module rather than standing aside from one. */
 export const FLOW_SCREENS = new Set([
-  'traffic', 'layers', 'ctbAxles', 'inputs', 'results', 'iitpave', 'ruralTraffic', 'rural', 'report', 'rates', 'trials',
+  'guide', 'traffic', 'layers', 'ctbAxles', 'inputs', 'results', 'iitpave', 'ruralTraffic', 'rural', 'report', 'rates', 'trials',
   'rigidTraffic', 'rigidAxles', 'rigidSlab', 'rigidResult', 'lvRigidTraffic', 'lvRigidSlab',
   'overlayTraffic', 'overlaySurvey', 'overlayModuli', 'overlayResult',
 ]);
