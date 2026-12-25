@@ -8,9 +8,9 @@ const GLYPH = { flexible: 'flexible', rigid: 'rigid', rural: 'rural', ruralRigid
 export default function renderExamples(app) {
   const examples = visibleExamples();
   function discard(items) {
-    const label = items === examples ? 'all worked examples' : items[0].title;
+    const label = items === examples ? 'all worked examples' : items[0].projectName;
     if (!window.confirm('Move ' + label + ' to Trash for 30 days?')) return;
-    for (const item of items) moveToTrash('examples', item.id, item.title);
+    for (const item of items) moveToTrash('examples', item.id, item.projectName);
     app.render();
   }
   return h(
@@ -26,10 +26,16 @@ export default function renderExamples(app) {
           'div',
           { class: 'example-head' },
           h('span', { class: `choice-glyph ${GLYPH[example.type]}`, 'aria-hidden': 'true' }, h('span'), h('span'), h('span')),
-          h('div', { class: 'example-titles' }, h('h2', { class: 'section-title' }, example.title), h('span', { class: 'example-source' }, example.source))
+          h('div', { class: 'example-titles' }, h('h2', { class: 'section-title' }, example.projectName), h('span', { class: 'example-source' }, example.title)),
+          h('button', {
+            type: 'button', class: 'example-remove',
+            title: 'Move to Trash', 'aria-label': 'Move ' + example.projectName + ' to Trash',
+            onclick: () => discard([example])
+          }, '×')
         ),
+        h('small', { class: 'example-source' }, example.source),
         h('ul', { class: 'example-data' }, example.data.map((line) => h('li', {}, line))),
-        h('div', { class: 'example-actions' }, button('Delete', () => discard([example]), {kind:'ghost danger'}), button('Open the design', () => app.openExample(example)))
+        h('div', { class: 'example-actions' }, button('Open the design', () => app.openExample(example)))
       )
     )
   );

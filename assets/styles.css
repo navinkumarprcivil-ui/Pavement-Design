@@ -3284,3 +3284,21 @@ body.drawer-open .drawer {
   display: flex;
   justify-content: flex-end;
 }
+
+.example-remove {
+  margin-left: auto;
+  align-self: flex-start;
+  flex: 0 0 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-size: 24px;
+  cursor: pointer;
+}
+.example-remove:is(:hover, :focus-visible) {
+  background: #ffeded;
+  color: #a22121;
+}
+.example-titles { overflow-wrap: anywhere; }

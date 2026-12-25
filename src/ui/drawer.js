@@ -9,7 +9,7 @@
 import { h } from './dom.js';
 import { listTrials } from '../store/trials.js';
 import { listProjects } from '../store/projects.js';
-import { MODULES, MODULE_ORDER, PARENT_MODULE } from './modules.js';
+import { MODULE_ORDER, PARENT_MODULE } from './modules.js';
 import { trashItems } from '../store/sync.js';
 import { visibleExamples } from './examples.js';
 
@@ -142,11 +142,10 @@ function content(app) {
       'div',
       { class: 'drawer-body' },
       item('Home', 'home', ICONS.home),
-      h('h2', { class: 'drawer-heading' }, 'Codes'),
+      h('h2', { class: 'drawer-heading' }, 'Design'),
       MODULE_ORDER.map((type) =>
         row({
-          label: MODULES[type].label,
-          sub: MODULES[type].code,
+          label: { flexible: 'Flexible Pavement', rigid: 'Rigid Pavement', overlay: 'Overlay Design' }[type],
           glyph: ICONS[type],
           active: inModule && (pavementType === type || PARENT_MODULE[pavementType] === type),
           onclick: () => app.startModule(type),
@@ -176,7 +175,7 @@ function content(app) {
         },
       },
       h('span', { class: 'drawer-icon', html: ICONS.about }),
-      h('span', { class: 'drawer-about-text' }, h('strong', {}, 'About'), h('span', {}, 'Navin Kumar P R'))
+      h('span', { class: 'drawer-about-text' }, h('strong', {}, 'About'), h('span', {}, 'IRC Pavement Design'))
     ),
   ];
 }

@@ -53,13 +53,14 @@ export const EXAMPLES = [
   {
     id: 'flexible',
     type: 'flexible',
+    projectName: 'Example · IRC:37 Annex-II',
     title: 'Flexible pavement, granular base and sub-base',
     source: 'IRC:37-2018 Annex-II, II.3',
     data: ['5000 CVPD, 6%, 20 years, VDF 5.2', 'Effective CBR 7%', 'BC 40 + DBM 150, WMM 250, GSB 230'],
     screen: 'results',
     apply(state) {
       state.pavementType = 'flexible';
-      project(state, { name: 'Example · IRC:37 Annex-II', constructionType: 'greenfield', roadCategory: 'nh', terrain: 'plain' });
+      project(state, { name: this.projectName, constructionType: 'greenfield', roadCategory: 'nh', terrain: 'plain' });
       Object.assign(state.traffic, {
         mode: 'calculate',
         presentCVPD: 5000,
@@ -86,13 +87,14 @@ export const EXAMPLES = [
   {
     id: 'rigid',
     type: 'rigid',
+    projectName: 'Example · IRC:58 Appendix-VII',
     title: 'Rigid pavement, tied shoulders and dowels',
     source: 'IRC:58-2015 Appendix-VII, option (i)',
     data: ['6000 CVPD, 7.5%, 30 years', 'CBR 8%, 150 DLC on 150 GSB', 'Axle load spectrum of Table VII.1'],
     screen: 'rigidResult',
     apply(state) {
       state.pavementType = 'rigid';
-      project(state, { name: 'Example · IRC:58 Appendix-VII', constructionType: 'greenfield', roadCategory: 'nh', terrain: 'plain' });
+      project(state, { name: this.projectName, constructionType: 'greenfield', roadCategory: 'nh', terrain: 'plain' });
       const r = state.rigid;
       Object.assign(r.traffic, {
         twoWayCVPD: 6000,
@@ -136,13 +138,14 @@ export const EXAMPLES = [
   {
     id: 'rural',
     type: 'rural',
+    projectName: 'Example · IRC:SP:72 Appendix D',
     title: 'Low volume road, flexible',
     source: 'IRC:SP:72-2015 Appendix D',
     data: ['6 HCV and 38 MCV a day, half laden', '6%, 10 years, single lane', 'Subgrade CBR 5%'],
     screen: 'rural',
     apply(state) {
       state.pavementType = 'rural';
-      project(state, { name: 'Example · IRC:SP:72 Appendix D', constructionType: 'greenfield', roadCategory: 'odr', terrain: 'plain' });
+      project(state, { name: this.projectName, constructionType: 'greenfield', roadCategory: 'odr', terrain: 'plain' });
       Object.assign(state.rural.traffic, {
         mode: 'counts',
         hcv: 6,
@@ -163,13 +166,14 @@ export const EXAMPLES = [
   {
     id: 'ruralRigid',
     type: 'ruralRigid',
+    projectName: 'Example · IRC:SP:62 Appendix I',
     title: 'Low volume road, concrete',
     source: 'IRC:SP:62-2014 Appendix I',
     data: ['45 CVPD, 5%, 20 years', 'Subgrade CBR 4%, granular sub-base', 'M30, zone I, joints 3.75 m, tractors'],
     screen: 'lvRigidSlab',
     apply(state) {
       state.pavementType = 'ruralRigid';
-      project(state, { name: 'Example · IRC:SP:62 Appendix I', constructionType: 'greenfield', roadCategory: 'odr', terrain: 'plain' });
+      project(state, { name: this.projectName, constructionType: 'greenfield', roadCategory: 'odr', terrain: 'plain' });
       Object.assign(state.lvRigid.traffic, { presentCVPD: 45, growthPercent: 5, yearsToCompletion: 0, designYears: 20 });
       Object.assign(state.lvRigid.slab, {
         subgradeCBR: 4,
@@ -188,13 +192,14 @@ export const EXAMPLES = [
   {
     id: 'overlayFwd',
     type: 'overlay',
+    projectName: 'Example · IRC:115 Appendix IV',
     title: 'Overlay by falling weight deflectometer',
     source: 'IRC:115-2014 Appendix IV',
     data: ['100 msa', '170 mm bituminous on 575 mm granular', 'Ten bowls measured in January, KGPBACK moduli'],
     screen: 'overlayResult',
     apply(state) {
       state.pavementType = 'overlay';
-      project(state, { name: 'Example · IRC:115 Appendix IV', constructionType: 'overlay', roadCategory: 'nh', terrain: 'plain' });
+      project(state, { name: this.projectName, constructionType: 'overlay', roadCategory: 'nh', terrain: 'plain' });
       const o = state.overlay;
       o.method = 'fwd';
       Object.assign(o.traffic, { mode: 'direct', designMsa: 100 });
@@ -207,13 +212,14 @@ export const EXAMPLES = [
   {
     id: 'overlayBbd',
     type: 'overlay',
+    projectName: 'Example · IRC:81 Benkelman beam',
     title: 'Overlay by Benkelman beam',
     source: 'IRC:81-1997, sample data',
     data: ['1800 CVPD, 7.5%, 10 years, two lane', '75 mm bituminous, ten points', 'Dry months, clay PI < 15, rainfall up to 1300 mm'],
     screen: 'overlayResult',
     apply(state) {
       state.pavementType = 'overlay';
-      project(state, { name: 'Example · IRC:81 Benkelman beam', constructionType: 'overlay', roadCategory: 'sh', terrain: 'plain' });
+      project(state, { name: this.projectName, constructionType: 'overlay', roadCategory: 'sh', terrain: 'plain' });
       const o = state.overlay;
       o.method = 'bbd';
       Object.assign(o.traffic, {
