@@ -111,7 +111,7 @@ export default function renderProjects(app) {
         button(
           'Delete',
           () => {
-            if (!window.confirm(`Delete ${project.name}?`)) return;
+            if (!window.confirm(`Move ${project.name} to Trash for 30 days?`)) return;
             deleteProject(project.id);
             if (isOpen) app.state.projectId = null;
             app.persist();

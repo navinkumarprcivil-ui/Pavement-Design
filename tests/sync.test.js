@@ -156,3 +156,25 @@ test('trial helpers round-trip through the sync store', async () => {
   assert.equal(trials.listTrials().length, 1);
   assert.equal(trials.listTrials()[0].name, 'B');
 });
+
+test('Trash expiry, restore and permanent deletion', () => {
+  reset();
+  sync.put('projects','p',{name:'Road',state:{value:20}});
+  sync.moveToTrash('projects','p');
+  sync.moveToTrash('examples','flexible','Flexible');
+  assert.equal(sync.get('projects','p'),null);
+  const items = sync.trashItems();
+  assert.equal(items.length,2);
+  sync.resolveTrash(items.filter(i => i.collection === 'projects'),true);
+  assert.equal(sync.get('projects','p').state.value,20);
+  const [example] = sync.trashItems();
+  assert.equal(example.expires - Date.parse(example.savedAt),2592000000);
+  assert.equal(sync.purgeExpired(example.expires - 1),0);
+  assert.equal(sync.purgeExpired(example.expires),1);
+  sync.resolveTrash(items,true);
+  assert.equal(sync.getMap('examples').flexible.deleted,true);
+  sync.moveToTrash('projects','p');
+  sync.resolveTrash(sync.trashItems());
+  assert.equal(sync.getMap('projects').p.payload,undefined);
+  assert.deepEqual(sync.trashItems(),[]);
+});

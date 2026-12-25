@@ -12,6 +12,7 @@
  */
 
 const KEYS = {
+  examples: 'pavement-design.examples.v1',
   trials: 'pavement-design.trials.v2',
   catalogue: 'pavement-design.sp72-catalogue.v2',
   projects: 'pavement-design.projects.v1',
@@ -137,4 +138,54 @@ export function mergeRemote(collection, remoteMap) {
 export function clear(collection) {
   writeMap(collection, {});
   notify(collection, 'local');
+}
+
+// Retain the payload inside the deletion marker until the recovery window closes.
+const retention = 30 * 86400000;
+const bins = ['examples', 'projects', 'trials'];
+
+export function moveToTrash(collection, id, exampleName) {
+  const map = readMap(collection);
+  const payload = collection === 'examples' ? { name: exampleName } : map[id];
+  if (!payload || map[id]?.deleted) return;
+  const savedAt = new Date().toISOString();
+  map[id] = { id, deleted: true, savedAt, payload };
+  if (!writeMap(collection, map)) throw new Error('Could not save Trash');
+  notify(collection, 'local');
+}
+
+export function trashItems() {
+  return bins.flatMap(collection => Object.values(readMap(collection))
+    .filter(item => item.deleted && item.payload)
+    .map(({id, savedAt, payload}) => ({
+      collection, id, savedAt, name: payload.name, expires: Date.parse(savedAt) + retention
+    }))).sort((a,b) => b.expires - a.expires);
+}
+
+export function resolveTrash(items, restore = false, now = Date.now()) {
+  for (const collection of bins) {
+    const map = readMap(collection);
+    let changed = false;
+    for (const item of items) {
+      if (item.collection !== collection) continue;
+      const {id} = item;
+      const current = map[id];
+      if (!current?.deleted || !current.payload || current.savedAt !== item.savedAt) continue;
+      const savedAt = new Date(Math.max(now, time(current) + 1)).toISOString();
+      if (restore && now < time(current) + retention) {
+        map[id] = collection === 'examples' ? {id, savedAt} : {...current.payload, id, savedAt};
+        if (collection === 'trials') map[id].chosen = false;
+      } else {
+        map[id] = {id, savedAt, deleted: true};
+      }
+      changed = true;
+    }
+    if (changed && writeMap(collection, map)) notify(collection, 'local');
+  }
+}
+
+export function purgeExpired(now = Date.now()) {
+  const expired = trashItems().filter(item => item.expires <= now);
+  if (expired.length) resolveTrash(expired, false, now);
+  return expired.length;
 }

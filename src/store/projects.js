@@ -5,7 +5,7 @@
  * device opens on another once the cloud is connected.
  */
 
-import { list, get, put, remove } from './sync.js';
+import { list, get, put, moveToTrash } from './sync.js';
 
 export function listProjects() {
   return list('projects').sort(
@@ -25,7 +25,7 @@ export function saveProjectRecord({ id, ...record }) {
 }
 
 export function deleteProject(id) {
-  remove('projects', id);
+  moveToTrash('projects', id);
 }
 
 /** A name no saved project has: the name itself, else "name (copy)", "name (copy 2)" and so on. */

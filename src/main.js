@@ -49,6 +49,8 @@ import { designStepsScreen } from './ui/screens/designSteps.js';
 import renderProjects from './ui/screens/projects.js';
 import renderMaterialRates from './ui/screens/materialRates.js';
 import renderAbout from './ui/screens/about.js';
+import renderTrash from './ui/screens/trash.js';
+import { purgeExpired } from './store/sync.js';
 import renderExamples from './ui/screens/examples.js';
 import renderReport from './ui/screens/report.js';
 
@@ -93,6 +95,7 @@ const SCREENS = {
   projects: { render: renderProjects, title: 'Saved projects', back: () => app.returnTo },
   materialRates: { render: renderMaterialRates, title: 'Material rates', back: () => app.returnTo },
   about: { render: renderAbout, title: 'About', back: () => app.returnTo },
+  trash: { render: renderTrash, title: 'Trash', back: () => app.returnTo },
   examples: { render: renderExamples, title: 'Worked examples', back: () => app.returnTo },
 };
 
@@ -103,7 +106,7 @@ function moduleCode(state) {
 }
 
 /** Screens opened alongside a design rather than as a step of one. */
-const ASIDE_SCREENS = new Set(['designSteps', 'rigidDesignSteps', 'projects', 'materialRates', 'about', 'examples']);
+const ASIDE_SCREENS = new Set(['designSteps', 'rigidDesignSteps', 'projects', 'materialRates', 'about', 'examples', 'trash']);
 
 /** The design procedure offered in the header: IRC:37 and IRC:58 have one. */
 function designStepsFor(state) {
@@ -561,11 +564,20 @@ function boot() {
   const saved = loadProject();
   if (saved) app.state = migrate(saved);
 
+  purgeExpired();
   app.render();
+  const clean = () => {
+    if (purgeExpired()) {
+      if (app.state.screen === 'trash') app.render();
+      else renderDrawer(app);
+    }
+  };
+  window.setInterval(clean, 60000);
+  window.addEventListener('focus', clean);
 
   // The comparison refreshes when the cloud changes saved trials. Input
   // screens are left alone so a re-render never interrupts typing.
-  const SYNCED_SCREENS = new Set(['trials', 'projects']);
+  const SYNCED_SCREENS = new Set(['trials', 'projects', 'trash', 'examples']);
   const refreshIfShowingSavedWork = () => {
     if (document.activeElement?.matches('input, textarea, select')) return;
     if (SYNCED_SCREENS.has(app.state.screen)) app.render();
@@ -573,7 +585,10 @@ function boot() {
 
   onCloudChange(refreshIfShowingSavedWork);
   onStoreChange((_collection, origin) => {
-    if (origin === 'remote') refreshIfShowingSavedWork();
+    if (origin === 'remote') {
+      queueMicrotask(clean);
+      refreshIfShowingSavedWork();
+    }
   });
 
   connectCloud();

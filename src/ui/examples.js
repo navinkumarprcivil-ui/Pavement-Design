@@ -231,3 +231,10 @@ export const EXAMPLES = [
     },
   },
 ];
+
+import { getMap } from '../store/sync.js';
+
+export function visibleExamples() {
+  const markers = getMap('examples');
+  return EXAMPLES.filter(example => !markers[example.id]?.deleted);
+}

@@ -222,7 +222,7 @@ export default function renderTrials(app) {
           app.render();
         }, { kind: trial.chosen ? 'chosen' : 'ghost' }),
         button('Delete', () => {
-          if (window.confirm(`Delete ${trial.name}?`)) {
+          if (window.confirm(`Move ${trial.name} to Trash for 30 days?`)) {
             deleteTrial(trial.id);
             app.render();
           }

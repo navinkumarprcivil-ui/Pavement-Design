@@ -139,11 +139,7 @@ select:focus-visible {
   width: 32px;
   height: 32px;
   border-radius: 9px;
-  background:
-    linear-gradient(var(--layer-bituminous) 0 0) 6px 8px / 20px 5px no-repeat,
-    linear-gradient(var(--layer-granular) 0 0) 6px 14px / 20px 5px no-repeat,
-    linear-gradient(var(--layer-subgrade) 0 0) 6px 20px / 20px 5px no-repeat,
-    var(--accent-soft);
+  background: url('road.svg') center / contain no-repeat;
 }
 
 .header-button {
@@ -3283,6 +3279,8 @@ body.drawer-open .drawer {
 }
 
 .example-actions {
+  gap: 10px;
+  flex-wrap: wrap;
   display: flex;
   justify-content: flex-end;
 }

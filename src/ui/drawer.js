@@ -10,7 +10,8 @@ import { h } from './dom.js';
 import { listTrials } from '../store/trials.js';
 import { listProjects } from '../store/projects.js';
 import { MODULES, MODULE_ORDER, PARENT_MODULE } from './modules.js';
-import { EXAMPLES } from './examples.js';
+import { trashItems } from '../store/sync.js';
+import { visibleExamples } from './examples.js';
 
 /** Screens that belong to a design module rather than standing aside from one. */
 export const FLOW_SCREENS = new Set([
@@ -35,6 +36,7 @@ export const ICONS = {
   rigid: icon('<rect x="3" y="5" width="18" height="7" rx="1"/><path d="M9 5v7M15 5v7M3 17h18"/>'),
   rural: icon('<path d="M4 20 9 4M20 20 15 4M12 6v2M12 11v2M12 16v2"/>'),
   overlay: icon('<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M3 12h18M3 16h18M3 20h18"/>'),
+  trash: icon('<path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>'),
   examples: icon('<path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8 12h8M8 16h5"/>'),
   about: icon('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'),
   collapse: icon('<path d="M15 6l-6 6 6 6"/>'),
@@ -151,10 +153,11 @@ function content(app) {
         })
       ),
       h('h2', { class: 'drawer-heading' }, 'Examples'),
-      item('Worked examples', 'examples', ICONS.examples, EXAMPLES.length),
+      item('Worked examples', 'examples', ICONS.examples, visibleExamples().length),
       h('h2', { class: 'drawer-heading' }, 'Saved'),
       item('Saved designs', 'trials', ICONS.designs, listTrials().length),
       item('Saved projects', 'projects', ICONS.projects, listProjects().length),
+      item('Trash', 'trash', ICONS.trash, trashItems().length),
       item('Material rates', 'materialRates', ICONS.rates, Object.keys(app.state.rates || {}).length),
       h('h2', { class: 'drawer-heading' }, 'Design steps'),
       item('Flexible pavement', 'designSteps', ICONS.steps),
@@ -181,7 +184,9 @@ function content(app) {
 /** Redraw the panel for the current screen. It stays on screen when docked. */
 export function renderDrawer(app) {
   ensureElements();
+  const top = panel.querySelector('.drawer-body')?.scrollTop ?? 0;
   panel.replaceChildren(...content(app));
+  panel.querySelector('.drawer-body').scrollTop = top;
 }
 
 export function openDrawer(app, trigger) {
@@ -190,5 +195,5 @@ export function openDrawer(app, trigger) {
   for (const id of SHELL) document.getElementById(id)?.setAttribute('inert', '');
   document.body.classList.add('drawer-open');
   document.addEventListener('keydown', onKey);
-  panel.querySelector('.drawer-item[aria-current="page"], .drawer-item')?.focus();
+  panel.querySelector('.drawer-item[aria-current="page"], .drawer-item')?.focus({ preventScroll: true });
 }

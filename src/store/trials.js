@@ -7,7 +7,7 @@
  * more surprising than useful.
  */
 
-import { list, get, put, remove, getMap, putAll, clear } from './sync.js';
+import { list, get, put, moveToTrash, getMap, putAll, clear } from './sync.js';
 
 const PROJECT_KEY = 'pavement-design.project.v1';
 
@@ -24,7 +24,7 @@ export function saveTrial(trial) {
 }
 
 export function deleteTrial(id) {
-  remove('trials', id);
+  moveToTrash('trials', id);
 }
 
 /** Mark one trial as the chosen design, clearing the flag on the others. */
